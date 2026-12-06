@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="sidebar-top">
+            <h2>TaskFlow<span>.</span></h2>
+
+            <p class="menu-title">MENU UTAMA</p>
+
+            <a href="#overview" class="nav-link active" data-section="all" onclick="navigateMenu(event, 'all')">▦ Dashboard</a>
+            <a href="#daftar" class="nav-link" data-section="tasks" onclick="navigateMenu(event, 'tasks')">☷ Daftar Tugas</a>
+            <a href="#statistik" class="nav-link" data-section="stats" onclick="navigateMenu(event, 'stats')">◒ Statistik</a>
+            <a href="#github-guide" class="nav-link admin-only hidden" data-section="admin" onclick="navigateMenu(event, 'admin')">⚙ Admin & GitHub</a>
+        </div>
+
+        <!-- POMODORO TIMER MAHASISWA -->
+        <div class="pomodoro-box">
+            <div class="pomo-header">
+                <span>FOKUS BELAJAR</span>
+                <span class="pomo-badge">25m</span>
+            </div>
+            <div id="pomo-display">25:00</div>
+            <div class="pomo-actions">
+                <button type="button" onclick="startPomodoro()">Mulai</button>
+                <button type="button" onclick="pausePomodoro()">Jeda</button>
+                <button type="button" onclick="resetPomodoro()">Reset</button>
+            </div>
+        </div>
+
+        <div class="sidebar-bottom">
+            <h4>Stay Productive!</h4>
+            <p>Kerjakan tugasmu sedikit demi sedikit.</p>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+
+        <!-- HEADER -->
+        <header>
+            <div>
+                <p class="subtitle">STUDENT WORKSPACE</p>
+                <h1>Dashboard Overview</h1>
+                <p>Selamat datang! Siap menyelesaikan tugas hari ini?</p>
+            </div>
+
+            <div class="header-actions">
+                <div class="date" id="today"></div>
+                <span id="role-badge" class="role-badge public">Mode Publik</span>
+                <button type="button" class="icon-btn" id="theme-toggle" onclick="toggleTheme()" title="Ganti Tema Gelap/Terang">◐</button>
+                <button type="button" class="auth-btn" id="btn-login-open" onclick="openLoginModal()">Login Admin</button>
+                <button type="button" class="auth-btn logout hidden" id="btn-logout" onclick="logoutUser()">Keluar</button>
+            </div>
+        </header>
+
+        <!-- BANNER INFO MODE PUBLIK -->
+        <div id="public-notice" class="public-notice">
+            <div>
+                <strong>Mode Publik (Read-Only):</strong> Pengunjung dapat melihat progres tugas secara online. Login sebagai <b>Admin</b> atau <b>User</b> untuk menambah, mengubah status, atau menghapus tugas.
+            </div>
+            <button type="button" onclick="openLoginModal()">Login Sekarang</button>
+        </div>
+
+        <!-- WELCOME -->
+        <section class="welcome" id="overview">
+            <div>
+                <p>YOUR PERSONAL PRODUCTIVITY HUB</p>
+                <h2>
+                    Plan Your Work.<br>
+                    Achieve Your Goals.
+                </h2>
+                <span>Atur tugas kuliah dengan lebih mudah.</span>
+            </div>
+
+            <div class="welcome-icon">✓</div>
+        </section>
+
+        <!-- STATISTIK -->
+        <section class="stats" id="statistik">
+            <div class="stat-card purple">
+                <p>Total Tugas</p>
+                <h2 id="stat-total">0</h2>
+                <small>Semua tugas</small>
+            </div>
+
+            <div class="stat-card orange">
+                <p>Belum Dikerjakan</p>
+                <h2 id="stat-pending">0</h2>
+                <small>Perlu diselesaikan</small>
+            </div>
+
+            <div class="stat-card blue">
+                <p>Sedang Proses</p>
+                <h2 id="stat-process">0</h2>
+                <small>Sedang dikerjakan</small>
+            </div>
+
+            <div class="stat-card green">
+                <p>Selesai</p>
+                <h2 id="stat-done">0</h2>
+                <small>Berhasil diselesaikan</small>
+            </div>
+        </section>
+
+        <!-- PROGRESS BAR & ANALITIK GRAFIK -->
+        <section class="analytics-section" id="analytics-panel">
+            <div class="panel progress-panel">
+                <div class="progress-top">
+                    <div>
+                        <p class="subtitle">COMPLETION RATE</p>
+                        <h3>Persentase Penyelesaian Tugas</h3>
+                    </div>
+                    <span id="completion-percent" class="percent-text">0%</span>
+                </div>
+                <div class="progress-track">
+                    <div id="completion-fill" class="progress-fill" style="width: 0%;"></div>
+                </div>
+            </div>
+
+            <div class="charts-grid">
+                <div class="panel chart-card">
+                    <p class="subtitle">STATUS OVERVIEW</p>
+                    <h3>Distribusi Status</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+                <div class="panel chart-card">
+                    <p class="subtitle">CATEGORY BREAKDOWN</p>
+                    <h3>Tugas per Kategori</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- KONTEN UTAMA: DAFTAR TUGAS & FORM TAMBAH TUGAS -->
+        <section class="content" id="main-workspace">
+
+            <!-- DAFTAR TUGAS -->
+            <div class="panel" id="daftar">
+                <div class="panel-header">
+                    <div>
+                        <p class="subtitle">TASK MANAGEMENT</p>
+                        <h2>Daftar Tugas</h2>
+                    </div>
+
+                    <div class="view-switcher">
+                        <button type="button" id="btn-view-list" class="view-btn active" onclick="switchTaskView('list')">List</button>
+                        <button type="button" id="btn-view-kanban" class="view-btn" onclick="switchTaskView('kanban')">Kanban</button>
+                    </div>
+                </div>
+
+                <!-- FILTER & PENCARIAN -->
+                <div class="filter-bar">
+                    <input type="search" id="search" placeholder="Cari tugas, kategori, atau catatan...">
+                    <select id="filter-status" onchange="renderTasks()">
+                        <option value="all">Semua Status</option>
+                        <option value="Belum Dikerjakan">Belum Dikerjakan</option>
+                        <option value="Proses">Proses</option>
+                        <option value="Selesai">Selesai</option>
+                    </select>
+                    <select id="filter-priority" onchange="renderTasks()">
+                        <option value="all">Semua Prioritas</option>
+                        <option value="Tinggi">Tinggi</option>
+                        <option value="Sedang">Sedang</option>
+                        <option value="Rendah">Rendah</option>
+                    </select>
+                </div>
+
+                <!-- TAMPILAN LIST (SESUAI ZIP ASLI) -->
+                <div class="task-list" id="task-list-container"></div>
+
+                <!-- TAMPILAN KANBAN BOARD (DRAG & DROP) -->
+                <div class="kanban-board hidden" id="kanban-container">
+                    <div class="kanban-col" ondragover="allowDrop(event)" ondrop="dropTask(event, 'Belum Dikerjakan')">
+                        <div class="kanban-col-header orange-border">
+                            <span>Belum Dikerjakan</span>
+                            <span class="badge-count" id="k-count-pending">0</span>
+                        </div>
+                        <div class="kanban-items" id="kanban-pending"></div>
+                    </div>
+
+                    <div class="kanban-col" ondragover="allowDrop(event)" ondrop="dropTask(event, 'Proses')">
+                        <div class="kanban-col-header blue-border">
+                            <span>Proses</span>
+                            <span class="badge-count" id="k-count-process">0</span>
+                        </div>
+                        <div class="kanban-items" id="kanban-process"></div>
+                    </div>
+
+                    <div class="kanban-col" ondragover="allowDrop(event)" ondrop="dropTask(event, 'Selesai')">
+                        <div class="kanban-col-header green-border">
+                            <span>Selesai</span>
+                            <span class="badge-count" id="k-count-done">0</span>
+                        </div>
+                        <div class="kanban-items" id="kanban-done"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FORM TAMBAH TUGAS -->
+            <div class="panel form-panel">
+                <p class="subtitle">ADD NEW ACTIVITY</p>
+                <h2>Tambah Tugas</h2>
+
+                <form id="add-task-form" onsubmit="handleAddTask(event)">
+                    <label for="input-title">Nama Tugas</label>
+                    <input type="text" id="input-title" placeholder="Masukkan nama tugas" required maxlength="150">
+
+                    <label for="input-category">Kategori</label>
+                    <input type="text" id="input-category" placeholder="Contoh: Kuliah, Akademik, Programming" required>
+
+                    <label for="input-priority">Prioritas</label>
+                    <select id="input-priority">
+                        <option value="Rendah">Rendah</option>
+                        <option value="Sedang" selected>Sedang</option>
+                        <option value="Tinggi">Tinggi</option>
+                    </select>
+
+                    <label for="input-status">Status Awal</label>
+                    <select id="input-status">
+                        <option value="Belum Dikerjakan" selected>Belum Dikerjakan</option>
+                        <option value="Proses">Proses</option>
+                        <option value="Selesai">Selesai</option>
+                    </select>
+
+                    <label for="input-due">Deadline</label>
+                    <input type="date" id="input-due">
+
+                    <label for="input-notes">Catatan (Notes)</label>
+                    <textarea id="input-notes" rows="2" placeholder="Catatan tambahan (opsional)"></textarea>
+
+                    <button type="submit" class="submit">+ Simpan Tugas</button>
+                </form>
+
+                <!-- EKSPOR DATA (KOMPATIBEL DENGAN python/tasks.csv) -->
+                <div class="export-box">
+                    <p class="subtitle">DATA & BACKUP</p>
+                    <div class="export-actions">
+                        <button type="button" class="btn-secondary" onclick="exportCSV()">Unduh tasks.csv</button>
+                        <button type="button" class="btn-secondary" onclick="exportJSON()">Backup JSON</button>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- PANEL KHUSUS ADMIN: RESTORE & PANDUAN GITHUB PAGES -->
+        <section class="panel admin-panel admin-only hidden" id="github-guide">
+            <p class="subtitle">ADMINISTRATOR & DEPLOYMENT</p>
+            <h2>Kelola Data & Publikasi ke GitHub Pages</h2>
+            <p class="admin-desc">
+                Aplikasi ini telah disesuaikan agar 100% statis (HTML, CSS, JS) tanpa memerlukan server PHP/MySQL, sehingga dapat langsung di-hosting gratis menggunakan <b>GitHub Pages</b>.
+            </p>
+
+            <div class="admin-tools">
+                <label class="btn-secondary file-label">
+                    Restore Backup JSON
+                    <input type="file" accept=".json" onchange="importJSON(event)" hidden>
+                </label>
+                <button type="button" class="btn-danger-outline" onclick="resetDefaultTasks()">Reset ke Data Contoh CSV</button>
+            </div>
+
+            <div class="github-steps">
+                <h4>Langkah Publikasi ke GitHub:</h4>
+                <ol>
+                    <li>Buat akun atau login di <b>github.com</b>, lalu buat repositori baru bernama <code>taskflow-web</code> (set ke <b>Public</b>).</li>
+                    <li>Unggah seluruh file hasil ekstrak ZIP ini (<code>index.html</code>, <code>style.css</code>, <code>script.js</code>, dan folder <code>python</code>) ke repositori tersebut.</li>
+                    <li>Buka menu <b>Settings</b> &rarr; pilih <b>Pages</b> di sebelah kiri.</li>
+                    <li>Pada bagian <b>Branch</b>, pilih <code>main</code> (folder <code>/ (root)</code>) lalu klik <b>Save</b>.</li>
+                    <li>Tunggu 1–2 menit, tautan publik website Anda akan muncul dan siap dibagikan!</li>
+                </ol>
+            </div>
+        </section>
+
+        <!-- FOOTER -->
+        <footer>
+            © 2026 TaskFlow. Student Productivity Dashboard.
+        </footer>
+
+    </main>
+
+    <!-- MODAL LOGIN ADMIN / USER -->
+    <div id="login-modal" class="modal hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div>
+                    <p class="subtitle">AUTHENTICATION</p>
+                    <h3>Login TaskFlow</h3>
+                </div>
+                <button type="button" class="close-modal" onclick="closeLoginModal()">×</button>
+            </div>
+
+            <form onsubmit="handleLogin(event)">
+                <label for="login-username">Username</label>
+                <input type="text" id="login-username" placeholder="Masukkan username (admin / user)" required>
+
+                <label for="login-password">Password</label>
+                <input type="password" id="login-password" placeholder="Masukkan password" required>
+
+                <button type="submit" class="submit">Masuk</button>
+            </form>
+
+            <div class="demo-accounts">
+                <p>Akun Demo Cepat:</p>
+                <div class="demo-btns">
+                    <button type="button" onclick="quickLogin('admin', 'admin123')">Admin (Full Akses)</button>
+                    <button type="button" onclick="quickLogin('user', 'user123')">User (Mahasiswa)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EDIT TUGAS -->
+    <div id="edit-modal" class="modal hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div>
+                    <p class="subtitle">UPDATE ACTIVITY</p>
+                    <h3>Edit Tugas</h3>
+                </div>
+                <button type="button" class="close-modal" onclick="closeEditModal()">×</button>
+            </div>
+
+            <form onsubmit="handleEditTask(event)">
+                <input type="hidden" id="edit-id">
+
+                <label for="edit-title">Nama Tugas</label>
+                <input type="text" id="edit-title" required maxlength="150">
+
+                <label for="edit-category">Kategori</label>
+                <input type="text" id="edit-category" required>
+
+                <label for="edit-priority">Prioritas</label>
+                <select id="edit-priority">
+                    <option value="Rendah">Rendah</option>
+                    <option value="Sedang">Sedang</option>
+                    <option value="Tinggi">Tinggi</option>
+                </select>
+
+                <label for="edit-status">Status</label>
+                <select id="edit-status">
+                    <option value="Belum Dikerjakan">Belum Dikerjakan</option>
+                    <option value="Proses">Proses</option>
+                    <option value="Selesai">Selesai</option>
+                </select>
+
+                <label for="edit-due">Deadline</label>
+                <input type="date" id="edit-due">
+
+                <label for="edit-notes">Catatan (Notes)</label>
+                <textarea id="edit-notes" rows="2"></textarea>
+
+                <button type="submit" class="submit">Simpan Perubahan</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
