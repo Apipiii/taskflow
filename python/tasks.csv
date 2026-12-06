@@ -1,0 +1,4 @@
+id,title,category,priority,status,due_date,notes
+1,Mengerjakan Tugas Python,Kuliah,Tinggi,Proses,2026-12-10,Tugas praktikum
+2,Membuat Laporan,Akademik,Sedang,Selesai,2026-12-08,Laporan praktikum
+3,Belajar Laravel,Programming,Rendah,Belum Dikerjakan,2026-12-15,Latihan mandiri
